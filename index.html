@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b2e3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="律动">
+<meta name="description" content="番茄钟 · 任务 · 习惯打卡 · 专注统计，帮你养成自律习惯">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<title>律动 · 自律记录</title>
+<style>
+  :root{
+    --primary:#ff6b5b; --primary-d:#e85446; --primary-l:#fff0ed;
+    --ink:#1f2233; --sub:#8a8f9c; --line:#eef0f3; --bg:#f6f7f9;
+    --card:#ffffff; --green:#22c55e; --blue:#5b8def; --gold:#f59e0b;
+    --shadow:0 6px 22px rgba(30,35,60,.06);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#e9ebef; color:var(--ink); font-size:15px; line-height:1.5;
+  }
+  .app{
+    max-width:480px; margin:0 auto; min-height:100vh; background:var(--bg);
+    position:relative; box-shadow:0 0 40px rgba(0,0,0,.06); padding-bottom:calc(72px + var(--safe-b));
+  }
+  .page{display:none; padding:20px 18px 24px; animation:fade .25s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* 顶栏 */
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .topbar h1{font-size:22px;margin:0;letter-spacing:.5px}
+  .topbar .logo{display:flex;align-items:center;gap:8px}
+  .logo-mark{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#ff8a5b,#ff5b6e);display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 4px 12px rgba(255,107,91,.35)}
+  .topbar .sub{color:var(--sub);font-size:12px}
+
+  /* 卡片 */
+  .card{background:var(--card);border-radius:18px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+  .card-title{font-weight:700;font-size:15px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center}
+  .card-title .more{font-size:12px;color:var(--sub);font-weight:400}
+
+  /* 首页 Hero */
+  .hero{background:linear-gradient(135deg,#ff8a5b,#ff5b6e);color:#fff;border-radius:22px;padding:20px;box-shadow:0 10px 26px rgba(255,91,110,.28);position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.1)}
+  .hero .date{font-size:13px;opacity:.9}
+  .hero .greet{font-size:20px;font-weight:700;margin:6px 0 16px}
+  .hero-nums{display:flex;gap:10px;position:relative;z-index:1}
+  .hero-num{flex:1;background:rgba(255,255,255,.16);border-radius:14px;padding:12px;text-align:center;backdrop-filter:blur(4px)}
+  .hero-num b{display:block;font-size:24px;line-height:1.2}
+  .hero-num span{font-size:12px;opacity:.9}
+
+  /* 首页统计 */
+  .stat-row{display:flex;gap:10px;margin:14px 0}
+  .stat-box{flex:1;background:var(--card);border-radius:16px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
+  .stat-box b{display:block;font-size:18px;color:var(--primary)}
+  .stat-box span{font-size:12px;color:var(--sub)}
+
+  /* 迷你任务 */
+  .mini-task{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .mini-task:last-child{border-bottom:0}
+  .mini-dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .mini-info{flex:1;min-width:0}
+  .mini-name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-num{font-size:12px;color:var(--sub)}
+  .mini-bar{height:5px;background:var(--line);border-radius:5px;margin-top:5px;overflow:hidden}
+  .mini-bar i{display:block;height:100%;border-radius:5px}
+  .mini-count{font-size:12px;color:var(--sub);white-space:nowrap}
+  .empty-tip{text-align:center;color:var(--sub);padding:24px 10px;font-size:13px}
+  .empty-tip span{font-size:12px;opacity:.7}
+
+  /* 首页习惯 chips */
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{padding:8px 12px;background:var(--bg);border-radius:20px;font-size:13px;border:1px solid var(--line)}
+  .chip.on{background:var(--primary-l);border-color:var(--primary);color:var(--primary-d)}
+
+  /* 周柱状 */
+  .week-bars{display:flex;align-items:flex-end;justify-content:space-between;height:90px;gap:6px}
+  .wb{flex:1;text-align:center}
+  .wb .bar{width:100%;background:linear-gradient(180deg,#ff9a7b,#ff6b5b);border-radius:6px 6px 2px 2px;margin:0 auto 4px;min-height:4px;max-width:26px}
+  .wb .lb{font-size:11px;color:var(--sub)}
+
+  /* 计时器 */
+  .mode-tabs{display:flex;background:#eceef1;border-radius:14px;padding:4px;gap:4px;margin-bottom:22px}
+  .mode-tab{flex:1;border:0;background:transparent;padding:10px;border-radius:11px;font-size:14px;color:var(--sub);font-weight:600;cursor:pointer}
+  .mode-tab.active{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .timer-wrap{text-align:center;padding:6px 0 4px}
+  .ring{position:relative;width:270px;height:270px;margin:0 auto}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring .track{fill:none;stroke:#eceef1;stroke-width:12}
+  .ring .prog{fill:none;stroke:url(#g);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+  .ring-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring-time{font-size:56px;font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}
+  .ring-label{font-size:13px;color:var(--sub);margin-top:2px}
+  .ring-status{font-size:12px;color:var(--primary);margin-top:8px;background:var(--primary-l);padding:3px 10px;border-radius:12px}
+  .timer-ctrl{display:flex;gap:12px;justify-content:center;margin:22px 0}
+  .btn-main{border:0;background:linear-gradient(135deg,#ff8a5b,#ff5b6e);color:#fff;font-size:16px;font-weight:700;padding:14px 44px;border-radius:30px;box-shadow:0 8px 20px rgba(255,91,110,.3);cursor:pointer}
+  .btn-main.paused{background:linear-gradient(135deg,#ffb04a,#ff8a3d);box-shadow:0 8px 20px rgba(255,138,61,.3)}
+  .btn-ghost{border:1px solid var(--line);background:#fff;color:var(--sub);padding:14px 20px;border-radius:30px;font-size:14px;cursor:pointer}
+  .select-task{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px;color:var(--ink);outline:none}
+  .tip{font-size:12px;color:var(--sub);text-align:center;margin-top:12px;line-height:1.7}
+
+  /* 任务卡片 */
+  .task-card{background:#fff;border-radius:16px;padding:15px;box-shadow:var(--shadow);margin-bottom:12px}
+  .task-card.finished{opacity:.65}
+  .task-top{display:flex;justify-content:space-between;align-items:center}
+  .task-title-wrap{display:flex;align-items:center;gap:9px;min-width:0}
+  .task-color{width:10px;height:10px;border-radius:50%;flex:none}
+  .task-name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .task-actions{display:flex;gap:6px}
+  .icon-btn{width:28px;height:28px;border:0;border-radius:9px;background:var(--bg);color:var(--sub);font-size:15px;cursor:pointer}
+  .icon-btn[data-act="inc"]{background:var(--primary-l);color:var(--primary-d)}
+  .task-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin:12px 0 6px}
+  .task-bar{height:7px;background:var(--line);border-radius:7px;overflow:hidden}
+  .task-bar i{display:block;height:100%;border-radius:7px;transition:width .3s}
+  .section-label{font-size:12px;color:var(--sub);margin:18px 0 10px;padding-left:4px}
+
+  /* 习惯卡 */
+  .habit-card{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+  .habit-head{display:flex;align-items:center;gap:11px}
+  .habit-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex:none}
+  .habit-title{flex:1;min-width:0}
+  .habit-title b{display:block;font-size:15px}
+  .habit-title span{font-size:12px;color:var(--sub)}
+  .check-btn{border:1px solid var(--primary);color:var(--primary-d);background:#fff;padding:7px 13px;border-radius:18px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .check-btn.done{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .habit-week{display:flex;gap:5px;margin-top:14px}
+  .day-cell{flex:1;text-align:center;padding:7px 0;border-radius:9px;background:var(--bg);position:relative}
+  .day-cell.today{outline:1px solid var(--primary)}
+  .day-cell.checked{background:var(--green)}
+  .dc-w{display:block;font-size:10px;color:var(--sub)}
+  .day-cell.checked .dc-w,.day-cell.checked .dc-d{color:#fff}
+  .dc-d{display:block;font-size:12px;font-weight:600;margin-top:1px}
+  .dc-mark{font-size:10px;color:#fff;position:absolute;top:1px;right:3px}
+  .habit-del{display:block;margin:12px auto 0;border:0;background:none;color:#c4c8d0;font-size:11px;cursor:pointer}
+
+  /* 统计 */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .stat-grid .card{margin:0;text-align:center;padding:16px 8px}
+  .stat-grid b{display:block;font-size:20px;color:var(--primary)}
+  .stat-grid span{font-size:12px;color:var(--sub)}
+  .chart{display:flex;align-items:flex-end;justify-content:space-between;height:180px;gap:6px;padding-top:10px}
+  .chart-col{flex:1;text-align:center}
+  .chart-val{font-size:10px;color:var(--sub);height:14px}
+  .chart-bar{width:70%;margin:0 auto 4px;background:linear-gradient(180deg,#7aa5ff,#5b8def);border-radius:6px 6px 2px 2px;min-height:3px}
+  .chart-lb{font-size:10px;color:var(--sub)}
+  .heatmap{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:6px}
+  .heat-cell{aspect-ratio:1;border-radius:6px;background:#eef0f3}
+  .heat-cell.lv1{background:#ffd9c8}.heat-cell.lv2{background:#ffab8a}
+  .heat-cell.lv3{background:#ff7f63}.heat-cell.lv4{background:#e85446}
+
+  /* 设置 */
+  .setting-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
+  .setting-row:last-child{border-bottom:0}
+  .setting-row label{font-size:14px}
+  .setting-row input[type=range]{width:130px;accent-color:var(--primary)}
+  .setting-row .val{min-width:36px;text-align:right;color:var(--primary);font-weight:600;font-size:13px}
+  .switch{position:relative;width:46px;height:26px}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#d8dbe0;border-radius:26px;cursor:pointer;transition:.2s}
+  .slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--primary)}
+  .switch input:checked + .slider:before{transform:translateX(20px)}
+  .btn-block{width:100%;padding:13px;border-radius:13px;border:0;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px}
+  .btn-outline{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn-danger{background:#fff;border:1px solid #ffd5d0;color:#e85446}
+
+  /* 底部导航 */
+  .tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;z-index:30;padding-bottom:var(--safe-b)}
+  .tab{flex:1;text-align:center;padding:9px 0 7px;border:0;background:none;color:#a2a7b2;font-size:10px;cursor:pointer}
+  .tab .ic{display:block;font-size:21px;line-height:1.2}
+  .tab.active{color:var(--primary)}
+
+  /* FAB */
+  .fab{position:fixed;bottom:calc(84px + var(--safe-b));left:50%;transform:translateX(calc(-50% + 213px));width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#ff8a5b,#ff5b6e);color:#fff;font-size:30px;border:0;box-shadow:0 8px 20px rgba(255,91,110,.4);cursor:pointer;z-index:25;line-height:54px;text-align:center}
+  @media(max-width:480px){.fab{left:auto;right:18px;transform:none}}
+
+  /* 弹窗 */
+  .modal-mask{position:fixed;inset:0;background:rgba(20,22,32,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .modal-mask.show{display:flex}
+  .modal{background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + var(--safe-b));animation:up .25s ease}
+  @keyframes up{from{transform:translateY(100%)}to{transform:none}}
+  .modal h3{margin:0 0 16px;font-size:17px}
+  .modal input,.modal select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;outline:none;margin-bottom:12px;background:#fff}
+  .modal-btns{display:flex;gap:10px;margin-top:6px}
+  .modal-btns button{flex:1;padding:13px;border-radius:12px;border:0;font-size:15px;font-weight:600;cursor:pointer}
+  .mb-cancel{background:var(--bg);color:var(--sub)}
+  .mb-ok{background:var(--primary);color:#fff}
+  #confirm .modal{max-width:360px;border-radius:20px;margin:auto;animation:none}
+  #confirm{align-items:center}
+  #confirm p{color:var(--sub);font-size:14px;margin:0 0 20px}
+
+  /* Toast */
+  .toast{position:fixed;top:22px;left:50%;transform:translateX(-50%) translateY(-20px);background:#222634;color:#fff;padding:11px 20px;border-radius:24px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:80;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#e85446}
+
+  /* 安装提示条 */
+  .install-banner{position:fixed;bottom:calc(76px + var(--safe-b));left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:448px;background:#222634;color:#fff;border-radius:16px;padding:12px 14px;display:none;align-items:center;gap:12px;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .install-banner.show{display:flex;animation:up .3s ease}
+  .install-banner img{width:40px;height:40px;border-radius:10px;flex:none}
+  .install-banner .ib-txt{flex:1;min-width:0}
+  .install-banner .ib-txt b{display:block;font-size:13px}
+  .install-banner .ib-txt span{font-size:11px;opacity:.75}
+  .install-banner button{border:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;flex:none}
+  .ib-install{background:var(--primary);color:#fff}
+  .ib-close{background:rgba(255,255,255,.12);color:#fff;padding:9px 11px}
+
+  /* iOS 添加指引浮层 */
+  .ios-guide{position:fixed;inset:0;background:rgba(20,22,32,.6);backdrop-filter:blur(3px);z-index:90;display:none;padding:24px}
+  .ios-guide.show{display:block}
+  .ios-card{background:#fff;border-radius:20px;padding:22px;max-width:340px;margin:60px auto 0;text-align:center;animation:up .25s ease}
+  .ios-card img{width:64px;height:64px;border-radius:16px}
+  .ios-card h3{margin:12px 0 6px;font-size:17px}
+  .ios-card p{color:var(--sub);font-size:13px;line-height:1.8;margin:0 0 16px;text-align:left}
+  .ios-card .step{display:flex;align-items:center;gap:10px;text-align:left;margin:10px 0;font-size:14px}
+  .ios-card .step i{width:24px;height:24px;border-radius:50%;background:var(--primary-l);color:var(--primary-d);font-style:normal;font-weight:700;display:grid;place-items:center;flex:none;font-size:12px}
+  .ios-card .share-ico{display:inline-block;background:var(--primary);color:#fff;border-radius:6px;padding:1px 6px;font-size:12px}
+  .ios-ok{border:0;background:var(--primary);color:#fff;width:100%;padding:12px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ 首页 ============ -->
+  <section class="page active" id="page-home">
+    <div class="topbar">
+      <div class="logo"><span class="logo-mark">律</span><h1>律动</h1></div>
+      <span class="sub">自律即自由</span>
+    </div>
+    <div class="hero">
+      <div class="date" id="hero-date"></div>
+      <div class="greet">今天也要元气满满 ✨</div>
+      <div class="hero-nums">
+        <div class="hero-num"><b id="hero-streak">0</b><span>连续打卡</span></div>
+        <div class="hero-num"><b id="hero-tasks">0</b><span>完成任务</span></div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><b id="stat-focus">0 分钟</b><span>今日专注</span></div>
+      <div class="stat-box"><b id="stat-pomo">0 个</b><span>番茄数</span></div>
+      <div class="stat-box"><b id="stat-habit">0/0</b><span>习惯打卡</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">今日任务 <span class="more">进行中</span></div>
+      <div id="home-tasks"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">今日习惯 <span class="more">点击打卡</span></div>
+      <div class="chips" id="home-habits"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">本周专注 <span class="more">分钟</span></div>
+      <div class="week-bars" id="week-chart"></div>
+    </div>
+  </section>
+
+  <!-- ============ 计时器 ============ -->
+  <section class="page" id="page-timer">
+    <div class="topbar"><h1>专注计时</h1><span class="sub">番茄工作法</span></div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="focus">🍅 专注</button>
+      <button class="mode-tab" data-mode="short">☕ 短休息</button>
+      <button class="mode-tab" data-mode="long">🌴 长休息</button>
+    </div>
+    <div class="timer-wrap">
+      <div class="ring">
+        <svg viewBox="0 0 270 270">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff8a5b"/><stop offset="100%" stop-color="#ff5b6e"/>
+          </linearGradient></defs>
+          <circle class="track" cx="135" cy="135" r="120"/>
+          <circle class="prog" id="ring-progress" cx="135" cy="135" r="120"
+                  stroke-dasharray="753.98" stroke-dashoffset="0"/>
+        </svg>
+        <div class="ring-inner">
+          <div class="ring-time" id="timer-time">25:00</div>
+          <div class="ring-label" id="timer-label">专注时间</div>
+          <div class="ring-status" id="timer-status">准备就绪</div>
+        </div>
+      </div>
+      <div class="timer-ctrl">
+        <button class="btn-ghost" id="timer-reset">重置</button>
+        <button class="btn-main" id="timer-toggle">开始专注</button>
+      </div>
+      <select class="select-task" id="timer-task"><option value="">不关联任务</option></select>
+      <div class="tip">专注期间保持APP在前台效果最佳<br>完成后会自动记录番茄并安排休息 🎯</div>
+    </div>
+  </section>
+
+  <!-- ============ 任务 ============ -->
+  <section class="page" id="page-tasks">
+    <div class="topbar"><h1>任务清单</h1><span class="sub" id="task-count"></span></div>
+    <div id="task-list"></div>
+  </section>
+
+  <!-- ============ 习惯 ============ -->
+  <section class="page" id="page-habits">
+    <div class="topbar"><h1>习惯打卡</h1><span class="sub">每天进步一点点</span></div>
+    <button class="btn-block btn-outline" id="add-habit-btn" style="margin-bottom:14px">＋ 新建习惯</button>
+    <div id="habit-grid"></div>
+  </section>
+
+  <!-- ============ 统计 ============ -->
+  <section class="page" id="page-stats">
+    <div class="topbar"><h1>专注统计</h1><span class="sub">努力看得见</span></div>
+    <div class="stat-grid">
+      <div class="card"><b id="stat-total">0 分钟</b><span>累计专注</span></div>
+      <div class="card"><b id="stat-count">0 次</b><span>番茄总数</span></div>
+      <div class="card"><b id="stat-avg">—</b><span>平均时长</span></div>
+      <div class="card"><b id="stat-streak">0 天</b><span>连续打卡</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">近 7 天专注 <span class="more">分钟</span></div>
+      <div class="chart" id="chart-week"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">近 30 天热力图</div>
+      <div class="heatmap" id="heatmap"></div>
+    </div>
+  </section>
+
+  <!-- ============ 设置 ============ -->
+  <section class="page" id="page-settings">
+    <div class="topbar"><h1>设置</h1></div>
+    <div class="card">
+      <div class="card-title">⏱ 计时时长</div>
+      <div class="setting-row"><label>专注时长</label><input type="range" id="set-focus" min="5" max="90" step="5"><span class="val" id="set-focus-v">25</span></div>
+      <div class="setting-row"><label>短休息</label><input type="range" id="set-short" min="1" max="30" step="1"><span class="val" id="set-short-v">5</span></div>
+      <div class="setting-row"><label>长休息</label><input type="range" id="set-long" min="5" max="60" step="5"><span class="val" id="set-long-v">15</span></div>
+      <div class="setting-row"><label>长休息间隔</label><input type="range" id="set-cycles" min="2" max="8" step="1"><span class="val" id="set-cycles-v">4</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🔔 提醒</div>
+      <div class="setting-row"><label>提示音</label><label class="switch"><input type="checkbox" id="set-sound" checked><span class="slider"></span></label></div>
+      <div class="setting-row"><label>震动提醒</label><label class="switch"><input type="checkbox" id="set-vibe" checked><span class="slider"></span></label></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📲 安装到手机</div>
+      <button class="btn-block btn-outline" id="install-btn">添加到主屏幕（像 App 一样打开）</button>
+      <div class="tip">安装后可全屏运行、离线使用。iOS 请用 Safari 点击分享按钮添加。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">💾 数据管理</div>
+      <button class="btn-block btn-outline" id="export-data">导出数据备份</button>
+      <button class="btn-block btn-danger" id="reset-data">清空所有数据</button>
+      <div class="tip">数据仅保存在本机浏览器，清除浏览器数据会一并删除，请定期导出备份。</div>
+    </div>
+  </section>
+
+  <!-- 底部导航 -->
+  <nav class="tabbar">
+    <button class="tab active" data-tab="home"><span class="ic">🏠</span>首页</button>
+    <button class="tab" data-tab="timer"><span class="ic">⏱</span>专注</button>
+    <button class="tab" data-tab="tasks"><span class="ic">📋</span>任务</button>
+    <button class="tab" data-tab="habits"><span class="ic">✅</span>习惯</button>
+    <button class="tab" data-tab="stats"><span class="ic">📊</span>统计</button>
+    <button class="tab" data-tab="settings"><span class="ic">⚙️</span>设置</button>
+  </nav>
+
+  <button class="fab" id="add-task-btn">＋</button>
+</div>
+
+<!-- 任务弹窗 -->
+<div class="modal-mask" id="task-modal">
+  <div class="modal">
+    <h3>新建任务</h3>
+    <input id="task-name" placeholder="任务名称，如：复习高等数学" maxlength="30">
+    <input id="task-est" type="number" value="2" min="1" max="99" placeholder="预计番茄数">
+    <div class="modal-btns"><button class="mb-cancel" id="task-cancel">取消</button><button class="mb-ok" id="task-save">保存</button></div>
+  </div>
+</div>
+
+<!-- 习惯弹窗 -->
+<div class="modal-mask" id="habit-modal">
+  <div class="modal">
+    <h3>新建习惯</h3>
+    <input id="habit-name" placeholder="习惯名称，如：每天喝水 8 杯" maxlength="20">
+    <div class="modal-btns"><button class="mb-cancel" id="habit-cancel">取消</button><button class="mb-ok" id="habit-save">保存</button></div>
+  </div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal-mask" id="confirm">
+  <div class="modal">
+    <h3 id="cf-title">确认</h3>
+    <p id="cf-msg"></p>
+    <div class="modal-btns"><button class="mb-cancel" id="confirm-cancel">取消</button><button class="mb-ok" id="confirm-ok">确定</button></div>
+  </div>
+</div>
+
+<!-- 安装提示条 -->
+<div class="install-banner" id="install-banner">
+  <img src="./icon-192.png" alt="律动">
+  <div class="ib-txt"><b>把律动装到主屏幕</b><span>像 App 一样全屏使用，支持离线</span></div>
+  <button class="ib-install" id="ib-install">安装</button>
+  <button class="ib-close" id="ib-close">✕</button>
+</div>
+
+<!-- iOS 添加指引 -->
+<div class="ios-guide" id="ios-guide">
+  <div class="ios-card">
+    <img src="./icon-192.png" alt="律动">
+    <h3>添加到主屏幕</h3>
+    <div class="step"><i>1</i><span>点击 Safari 底部的<span class="share-ico">分享 ⬆</span>按钮</span></div>
+    <div class="step"><i>2</i><span>在菜单中向下找到「添加到主屏幕」</span></div>
+    <div class="step"><i>3</i><span>点击「添加」，回到桌面即可打开律动</span></div>
+    <p style="text-align:center;margin:14px 0 0">（请用 Safari 浏览器打开本页面）</p>
+    <button class="ios-ok" id="ios-ok">知道了</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
